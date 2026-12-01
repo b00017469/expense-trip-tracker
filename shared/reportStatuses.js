@@ -3,6 +3,6 @@ export const REPORT_STATUSES = {
   SUBMITTED: 'submitted',
   CLARIFICATION_REQUESTED: 'clarification_requested',
   APPROVED: 'approved',
-};
+}
 
-export const REPORT_STATUS_LIST = Object.values(REPORT_STATUSES);
+export const REPORT_STATUS_LIST = Object.values(REPORT_STATUSES)

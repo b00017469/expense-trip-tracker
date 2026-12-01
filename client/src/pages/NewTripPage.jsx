@@ -1,27 +1,27 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { tripsApi } from '../api.js';
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { tripsApi } from '../api.js'
 
 export default function NewTripPage() {
-  const navigate = useNavigate();
-  const [title, setTitle] = useState('');
-  const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate()
+  const [title, setTitle] = useState('')
+  const [destination, setDestination] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   async function onSubmit(event) {
-    event.preventDefault();
-    setError('');
-    setSubmitting(true);
+    event.preventDefault()
+    setError('')
+    setSubmitting(true)
     try {
-      const data = await tripsApi.create({ title, destination, startDate, endDate });
-      navigate(`/reports/${data.trip.report.id}`);
+      const data = await tripsApi.create({ title, destination, startDate, endDate })
+      navigate(`/reports/${data.trip.report.id}`)
     } catch (err) {
-      setError(err.message || 'Не удалось создать командировку');
+      setError(err.message || 'Не удалось создать командировку')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
   }
 
@@ -33,7 +33,10 @@ export default function NewTripPage() {
           Назад
         </Link>
       </div>
-      <form onSubmit={onSubmit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+      <form
+        onSubmit={onSubmit}
+        className="space-y-4 rounded-lg border border-slate-200 bg-white p-6"
+      >
         <label className="block">
           <span className="mb-1 block text-sm text-slate-600">Название</span>
           <input
@@ -84,5 +87,5 @@ export default function NewTripPage() {
         </button>
       </form>
     </div>
-  );
+  )
 }

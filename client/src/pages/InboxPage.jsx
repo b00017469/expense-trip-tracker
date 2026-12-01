@@ -1,38 +1,38 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { reportsApi } from '../api.js';
-import { statusLabel } from '../statusLabels.js';
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { reportsApi } from '../api.js'
+import { statusLabel } from '../statusLabels.js'
 
 export default function InboxPage() {
-  const [reports, setReports] = useState([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [reports, setReports] = useState([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    let cancelled = false
+    ;(async () => {
       try {
-        const data = await reportsApi.list();
+        const data = await reportsApi.list()
         if (!cancelled) {
-          setReports(data.reports);
+          setReports(data.reports)
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err.message);
+          setError(err.message)
         }
       } finally {
         if (!cancelled) {
-          setLoading(false);
+          setLoading(false)
         }
       }
-    })();
+    })()
     return () => {
-      cancelled = true;
-    };
-  }, []);
+      cancelled = true
+    }
+  }, [])
 
   if (loading) {
-    return <p className="text-slate-600">Загрузка…</p>;
+    return <p className="text-slate-600">Загрузка…</p>
   }
 
   return (
@@ -66,5 +66,5 @@ export default function InboxPage() {
         </ul>
       )}
     </div>
-  );
+  )
 }

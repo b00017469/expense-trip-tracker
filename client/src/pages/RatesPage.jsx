@@ -1,118 +1,122 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CURRENCIES, CURRENCY_LIST } from '@shared/currencies.js';
-import { ratesApi } from '../api.js';
+import { CURRENCIES, CURRENCY_LIST } from '@shared/currencies.js'
+import { useCallback, useEffect, useState } from 'react'
+import { ratesApi } from '../api.js'
 
-const RATE_CURRENCIES = CURRENCY_LIST.filter((code) => code !== CURRENCIES.GBP);
+const RATE_CURRENCIES = CURRENCY_LIST.filter((code) => code !== CURRENCIES.GBP)
 
 function formatRate(value) {
-  return Number(value).toFixed(8).replace(/\.?0+$/, '') || '0';
+  return (
+    Number(value)
+      .toFixed(8)
+      .replace(/\.?0+$/, '') || '0'
+  )
 }
 
 export default function RatesPage() {
-  const [rates, setRates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [editingId, setEditingId] = useState(null);
-  const [currency, setCurrency] = useState('USD');
-  const [rateToGbp, setRateToGbp] = useState('');
-  const [effectiveDate, setEffectiveDate] = useState('');
+  const [rates, setRates] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [editingId, setEditingId] = useState(null)
+  const [currency, setCurrency] = useState('USD')
+  const [rateToGbp, setRateToGbp] = useState('')
+  const [effectiveDate, setEffectiveDate] = useState('')
 
   const load = useCallback(async () => {
-    const data = await ratesApi.list();
-    setRates(data.rates.filter((rate) => rate.currency !== CURRENCIES.GBP));
-  }, []);
+    const data = await ratesApi.list()
+    setRates(data.rates.filter((rate) => rate.currency !== CURRENCIES.GBP))
+  }, [])
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    let cancelled = false
+    ;(async () => {
       try {
-        await load();
+        await load()
       } catch (err) {
         if (!cancelled) {
-          setError(err.message);
+          setError(err.message)
         }
       } finally {
         if (!cancelled) {
-          setLoading(false);
+          setLoading(false)
         }
       }
-    })();
+    })()
     return () => {
-      cancelled = true;
-    };
-  }, [load]);
+      cancelled = true
+    }
+  }, [load])
 
   function resetForm() {
-    setEditingId(null);
-    setCurrency('USD');
-    setRateToGbp('');
-    setEffectiveDate('');
+    setEditingId(null)
+    setCurrency('USD')
+    setRateToGbp('')
+    setEffectiveDate('')
   }
 
   function fillFromRow(rate) {
-    setEditingId(rate.id);
-    setCurrency(rate.currency);
-    setRateToGbp(String(rate.rateToGbp));
-    setEffectiveDate(rate.effectiveDate);
-    setMessage('');
-    setError('');
+    setEditingId(rate.id)
+    setCurrency(rate.currency)
+    setRateToGbp(String(rate.rateToGbp))
+    setEffectiveDate(rate.effectiveDate)
+    setMessage('')
+    setError('')
   }
 
   async function onSubmit(event) {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    setMessage('');
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setMessage('')
     try {
       const payload = {
         currency,
         rateToGbp: Number(rateToGbp),
         effectiveDate,
-      };
+      }
       if (editingId) {
         await ratesApi.update(editingId, {
           rateToGbp: payload.rateToGbp,
           effectiveDate: payload.effectiveDate,
-        });
-        setMessage('Курс обновлён');
+        })
+        setMessage('Курс обновлён')
       } else {
-        await ratesApi.create(payload);
-        setMessage('Курс сохранён');
+        await ratesApi.create(payload)
+        setMessage('Курс сохранён')
       }
-      resetForm();
-      await load();
+      resetForm()
+      await load()
     } catch (err) {
-      setError(err.message);
+      setError(err.message)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
   }
 
   async function onDelete(rate) {
     if (!window.confirm(`Удалить курс ${rate.currency} от ${rate.effectiveDate}?`)) {
-      return;
+      return
     }
-    setBusy(true);
-    setError('');
-    setMessage('');
+    setBusy(true)
+    setError('')
+    setMessage('')
     try {
-      await ratesApi.remove(rate.id);
+      await ratesApi.remove(rate.id)
       if (editingId === rate.id) {
-        resetForm();
+        resetForm()
       }
-      setMessage('Курс удалён');
-      await load();
+      setMessage('Курс удалён')
+      await load()
     } catch (err) {
-      setError(err.message);
+      setError(err.message)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
   }
 
   if (loading) {
-    return <p className="text-slate-600">Загрузка…</p>;
+    return <p className="text-slate-600">Загрузка…</p>
   }
 
   return (
@@ -189,8 +193,8 @@ export default function RatesPage() {
         <aside className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
           <p className="font-medium text-slate-900">Как выбирается курс</p>
           <p className="mt-2">
-            Для расхода берётся последний курс с датой не позже даты траты. Для GBP в расчёте
-            всегда используется курс 1.
+            Для расхода берётся последний курс с датой не позже даты траты. Для GBP в расчёте всегда
+            используется курс 1.
           </p>
         </aside>
       </section>
@@ -244,5 +248,5 @@ export default function RatesPage() {
         )}
       </section>
     </div>
-  );
+  )
 }

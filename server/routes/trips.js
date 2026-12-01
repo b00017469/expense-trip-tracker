@@ -1,9 +1,9 @@
-import { Router } from 'express';
-import Joi from 'joi';
-import { sql } from '../../db/client.js';
-import { REPORT_STATUSES, ROLES } from '../../shared/index.js';
-import { requireAuth } from '../middleware/requireAuth.js';
-import { requireRole } from '../middleware/requireRole.js';
+import { Router } from 'express'
+import Joi from 'joi'
+import { sql } from '../../db/client.js'
+import { REPORT_STATUSES, ROLES } from '../../shared/index.js'
+import { requireAuth } from '../middleware/requireAuth.js'
+import { requireRole } from '../middleware/requireRole.js'
 
 const tripBodySchema = Joi.object({
   title: Joi.string().trim().min(1).max(200).required(),
@@ -16,10 +16,10 @@ const tripBodySchema = Joi.object({
     .required(),
 }).custom((value, helpers) => {
   if (value.endDate < value.startDate) {
-    return helpers.message({ custom: 'Дата окончания не может быть раньше даты начала' });
+    return helpers.message({ custom: 'Дата окончания не может быть раньше даты начала' })
   }
-  return value;
-});
+  return value
+})
 
 const tripPatchSchema = Joi.object({
   title: Joi.string().trim().min(1).max(200),
@@ -30,16 +30,16 @@ const tripPatchSchema = Joi.object({
   .min(1)
   .custom((value, helpers) => {
     if (value.startDate && value.endDate && value.endDate < value.startDate) {
-      return helpers.message({ custom: 'Дата окончания не может быть раньше даты начала' });
+      return helpers.message({ custom: 'Дата окончания не может быть раньше даты начала' })
     }
-    return value;
-  });
+    return value
+  })
 
 function formatDate(value) {
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    return value.toISOString().slice(0, 10)
   }
-  return String(value).slice(0, 10);
+  return String(value).slice(0, 10)
 }
 
 function toPublicReport(row) {
@@ -48,7 +48,7 @@ function toPublicReport(row) {
     status: row.report_status ?? row.status,
     submittedAt: row.submitted_at ?? row.report_submitted_at ?? null,
     updatedAt: row.updated_at ?? row.report_updated_at ?? null,
-  };
+  }
 }
 
 function toPublicTrip(row) {
@@ -60,12 +60,12 @@ function toPublicTrip(row) {
     endDate: formatDate(row.end_date),
     createdAt: row.created_at,
     report: toPublicReport(row),
-  };
+  }
 }
 
-export const tripsRouter = Router();
+export const tripsRouter = Router()
 
-tripsRouter.use(requireAuth);
+tripsRouter.use(requireAuth)
 
 tripsRouter.get('/', async (req, res, next) => {
   try {
@@ -85,21 +85,21 @@ tripsRouter.get('/', async (req, res, next) => {
       INNER JOIN expense_reports r ON r.trip_id = t.id
       WHERE t.employee_id = ${req.session.userId}
       ORDER BY t.created_at DESC
-    `;
-    res.json({ trips: rows.map(toPublicTrip) });
+    `
+    res.json({ trips: rows.map(toPublicTrip) })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 tripsRouter.post('/', requireRole(ROLES.EMPLOYEE), async (req, res, next) => {
   try {
-    const { error, value } = tripBodySchema.validate(req.body, { abortEarly: false });
+    const { error, value } = tripBodySchema.validate(req.body, { abortEarly: false })
     if (error) {
       res.status(400).json({
         error: error.details[0]?.message || 'Некорректные данные командировки',
-      });
-      return;
+      })
+      return
     }
 
     const result = await sql.begin(async (tx) => {
@@ -113,16 +113,16 @@ tripsRouter.post('/', requireRole(ROLES.EMPLOYEE), async (req, res, next) => {
           ${value.endDate}
         )
         RETURNING id, title, destination, start_date, end_date, created_at
-      `;
+      `
 
       const [report] = await tx`
         INSERT INTO expense_reports (trip_id, status)
         VALUES (${trip.id}, ${REPORT_STATUSES.DRAFT})
         RETURNING id, status, submitted_at, updated_at
-      `;
+      `
 
-      return { trip, report };
-    });
+      return { trip, report }
+    })
 
     res.status(201).json({
       trip: {
@@ -134,11 +134,11 @@ tripsRouter.post('/', requireRole(ROLES.EMPLOYEE), async (req, res, next) => {
           report_updated_at: result.report.updated_at,
         }),
       },
-    });
+    })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 tripsRouter.get('/:id', async (req, res, next) => {
   try {
@@ -158,27 +158,27 @@ tripsRouter.get('/:id', async (req, res, next) => {
       INNER JOIN expense_reports r ON r.trip_id = t.id
       WHERE t.id = ${req.params.id}
         AND t.employee_id = ${req.session.userId}
-    `;
+    `
 
     if (!row) {
-      res.status(404).json({ error: 'Командировка не найдена' });
-      return;
+      res.status(404).json({ error: 'Командировка не найдена' })
+      return
     }
 
-    res.json({ trip: toPublicTrip(row) });
+    res.json({ trip: toPublicTrip(row) })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 tripsRouter.patch('/:id', requireRole(ROLES.EMPLOYEE), async (req, res, next) => {
   try {
-    const { error, value } = tripPatchSchema.validate(req.body, { abortEarly: false });
+    const { error, value } = tripPatchSchema.validate(req.body, { abortEarly: false })
     if (error) {
       res.status(400).json({
         error: error.details[0]?.message || 'Некорректные данные командировки',
-      });
-      return;
+      })
+      return
     }
 
     const [existing] = await sql`
@@ -194,11 +194,11 @@ tripsRouter.patch('/:id', requireRole(ROLES.EMPLOYEE), async (req, res, next) =>
       INNER JOIN expense_reports r ON r.trip_id = t.id
       WHERE t.id = ${req.params.id}
         AND t.employee_id = ${req.session.userId}
-    `;
+    `
 
     if (!existing) {
-      res.status(404).json({ error: 'Командировка не найдена' });
-      return;
+      res.status(404).json({ error: 'Командировка не найдена' })
+      return
     }
 
     if (
@@ -207,18 +207,18 @@ tripsRouter.patch('/:id', requireRole(ROLES.EMPLOYEE), async (req, res, next) =>
     ) {
       res.status(409).json({
         error: 'Командировку можно менять только в черновике или при уточнении',
-      });
-      return;
+      })
+      return
     }
 
-    const nextTitle = value.title ?? existing.title;
-    const nextDestination = value.destination ?? existing.destination;
-    const nextStart = value.startDate ?? formatDate(existing.start_date);
-    const nextEnd = value.endDate ?? formatDate(existing.end_date);
+    const nextTitle = value.title ?? existing.title
+    const nextDestination = value.destination ?? existing.destination
+    const nextStart = value.startDate ?? formatDate(existing.start_date)
+    const nextEnd = value.endDate ?? formatDate(existing.end_date)
 
     if (nextEnd < nextStart) {
-      res.status(400).json({ error: 'Дата окончания не может быть раньше даты начала' });
-      return;
+      res.status(400).json({ error: 'Дата окончания не может быть раньше даты начала' })
+      return
     }
 
     const [trip] = await sql`
@@ -230,13 +230,13 @@ tripsRouter.patch('/:id', requireRole(ROLES.EMPLOYEE), async (req, res, next) =>
         end_date = ${nextEnd}
       WHERE id = ${existing.id}
       RETURNING id, title, destination, start_date, end_date, created_at
-    `;
+    `
 
     const [report] = await sql`
       SELECT id, status, submitted_at, updated_at
       FROM expense_reports
       WHERE id = ${existing.report_id}
-    `;
+    `
 
     res.json({
       trip: toPublicTrip({
@@ -246,8 +246,8 @@ tripsRouter.patch('/:id', requireRole(ROLES.EMPLOYEE), async (req, res, next) =>
         submitted_at: report.submitted_at,
         report_updated_at: report.updated_at,
       }),
-    });
+    })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})

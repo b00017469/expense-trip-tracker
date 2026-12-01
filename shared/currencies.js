@@ -3,6 +3,6 @@ export const CURRENCIES = {
   USD: 'USD',
   EUR: 'EUR',
   BYN: 'BYN',
-};
+}
 
-export const CURRENCY_LIST = Object.values(CURRENCIES);
+export const CURRENCY_LIST = Object.values(CURRENCIES)

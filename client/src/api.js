@@ -1,25 +1,25 @@
 async function getCsrfToken() {
-  const response = await fetch('/api/csrf', { credentials: 'include' });
+  const response = await fetch('/api/csrf', { credentials: 'include' })
   if (!response.ok) {
-    throw new Error('Не удалось получить CSRF-токен');
+    throw new Error('Не удалось получить CSRF-токен')
   }
-  const data = await response.json();
-  return data.csrfToken;
+  const data = await response.json()
+  return data.csrfToken
 }
 
 export async function api(path, options = {}) {
-  const method = (options.method || 'GET').toUpperCase();
-  const headers = { ...(options.headers || {}) };
-  const needsCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const method = (options.method || 'GET').toUpperCase()
+  const headers = { ...(options.headers || {}) }
+  const needsCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method)
 
   if (needsCsrf) {
-    headers['x-csrf-token'] = await getCsrfToken();
+    headers['x-csrf-token'] = await getCsrfToken()
   }
 
-  let body = options.body;
+  let body = options.body
   if (body != null && !(body instanceof FormData) && typeof body === 'object') {
-    headers['content-type'] = headers['content-type'] || 'application/json';
-    body = JSON.stringify(body);
+    headers['content-type'] = headers['content-type'] || 'application/json'
+    body = JSON.stringify(body)
   }
 
   const response = await fetch(path, {
@@ -28,37 +28,37 @@ export async function api(path, options = {}) {
     headers,
     body,
     credentials: 'include',
-  });
+  })
 
-  const contentType = response.headers.get('content-type') || '';
+  const contentType = response.headers.get('content-type') || ''
   const data = contentType.includes('application/json')
     ? await response.json()
-    : await response.text();
+    : await response.text()
 
   if (!response.ok) {
     const message =
       typeof data === 'object' && data && data.error
         ? data.error
-        : `Ошибка запроса (${response.status})`;
-    const error = new Error(message);
-    error.status = response.status;
-    error.data = data;
-    throw error;
+        : `Ошибка запроса (${response.status})`
+    const error = new Error(message)
+    error.status = response.status
+    error.data = data
+    throw error
   }
 
-  return data;
+  return data
 }
 
 export const authApi = {
   me: () => api('/api/auth/me'),
   login: (email, password) => api('/api/auth/login', { method: 'POST', body: { email, password } }),
   logout: () => api('/api/auth/logout', { method: 'POST' }),
-};
+}
 
 export const tripsApi = {
   list: () => api('/api/trips'),
   create: (payload) => api('/api/trips', { method: 'POST', body: payload }),
-};
+}
 
 export const reportsApi = {
   list: () => api('/api/reports'),
@@ -74,11 +74,11 @@ export const reportsApi = {
     api(`/api/reports/${reportId}/expenses/${expenseId}`, { method: 'PATCH', body: formData }),
   deleteExpense: (reportId, expenseId) =>
     api(`/api/reports/${reportId}/expenses/${expenseId}`, { method: 'DELETE' }),
-};
+}
 
 export const ratesApi = {
   list: () => api('/api/rates'),
   create: (payload) => api('/api/rates', { method: 'POST', body: payload }),
   update: (id, payload) => api(`/api/rates/${id}`, { method: 'PATCH', body: payload }),
   remove: (id) => api(`/api/rates/${id}`, { method: 'DELETE' }),
-};
+}

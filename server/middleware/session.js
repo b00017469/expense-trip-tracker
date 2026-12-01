@@ -1,10 +1,10 @@
-import cookieParser from 'cookie-parser';
-import cookieSession from 'cookie-session';
+import cookieParser from 'cookie-parser'
+import cookieSession from 'cookie-session'
 
 export function sessionMiddleware() {
-  const secret = process.env.SESSION_SECRET;
+  const secret = process.env.SESSION_SECRET
   if (!secret) {
-    throw new Error('SESSION_SECRET is required');
+    throw new Error('SESSION_SECRET is required')
   }
 
   return [
@@ -17,5 +17,5 @@ export function sessionMiddleware() {
       httpOnly: true,
       secure: false,
     }),
-  ];
+  ]
 }

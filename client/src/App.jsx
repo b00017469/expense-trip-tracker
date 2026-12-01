@@ -1,24 +1,24 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { ROLES } from '@shared/roles.js';
-import { AuthProvider, RequireAuth, useAuth } from './auth.jsx';
-import HomeRedirect from './pages/HomeRedirect.jsx';
-import InboxPage from './pages/InboxPage.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import NewTripPage from './pages/NewTripPage.jsx';
-import RatesPage from './pages/RatesPage.jsx';
-import ReportPage from './pages/ReportPage.jsx';
-import TripsPage from './pages/TripsPage.jsx';
+import { ROLES } from '@shared/roles.js'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, RequireAuth, useAuth } from './auth.jsx'
+import HomeRedirect from './pages/HomeRedirect.jsx'
+import InboxPage from './pages/InboxPage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import NewTripPage from './pages/NewTripPage.jsx'
+import RatesPage from './pages/RatesPage.jsx'
+import ReportPage from './pages/ReportPage.jsx'
+import TripsPage from './pages/TripsPage.jsx'
 
 function RequireRole({ role, children }) {
-  const { user } = useAuth();
+  const { user } = useAuth()
   if (user.role !== role) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/" replace />
   }
-  return children;
+  return children
 }
 
 function Shell() {
-  const { user, logout } = useAuth();
+  const { user, logout } = useAuth()
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
@@ -120,7 +120,7 @@ function Shell() {
         </Routes>
       </main>
     </div>
-  );
+  )
 }
 
 export default function App() {
@@ -128,5 +128,5 @@ export default function App() {
     <AuthProvider>
       <Shell />
     </AuthProvider>
-  );
+  )
 }

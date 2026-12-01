@@ -1,26 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CURRENCY_LIST } from '@shared/currencies.js';
-import { REPORT_STATUSES } from '@shared/reportStatuses.js';
-import { ROLES } from '@shared/roles.js';
-import { reportsApi } from '../api.js';
-import { useAuth } from '../auth.jsx';
-import { statusLabel } from '../statusLabels.js';
+import { CURRENCY_LIST } from '@shared/currencies.js'
+import { REPORT_STATUSES } from '@shared/reportStatuses.js'
+import { ROLES } from '@shared/roles.js'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { reportsApi } from '../api.js'
+import { useAuth } from '../auth.jsx'
+import { statusLabel } from '../statusLabels.js'
 
-const EDITABLE = new Set([
-  REPORT_STATUSES.DRAFT,
-  REPORT_STATUSES.CLARIFICATION_REQUESTED,
-]);
+const EDITABLE = new Set([REPORT_STATUSES.DRAFT, REPORT_STATUSES.CLARIFICATION_REQUESTED])
 
 function formatMoney(value) {
-  return Number(value).toFixed(2);
+  return Number(value).toFixed(2)
 }
 
 function formatDateTime(value) {
   if (!value) {
-    return '';
+    return ''
   }
-  return new Date(value).toLocaleString('ru-RU');
+  return new Date(value).toLocaleString('ru-RU')
 }
 
 const emptyExpenseForm = {
@@ -29,107 +26,107 @@ const emptyExpenseForm = {
   currency: 'GBP',
   expenseDate: '',
   receipt: null,
-};
+}
 
 export default function ReportPage() {
-  const { reportId } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [report, setReport] = useState(null);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const { reportId } = useParams()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const [report, setReport] = useState(null)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
 
-  const [form, setForm] = useState(emptyExpenseForm);
-  const [editingId, setEditingId] = useState(null);
-  const [clarificationBody, setClarificationBody] = useState('');
+  const [form, setForm] = useState(emptyExpenseForm)
+  const [editingId, setEditingId] = useState(null)
+  const [clarificationBody, setClarificationBody] = useState('')
 
   const load = useCallback(async () => {
-    setError('');
-    const data = await reportsApi.get(reportId);
-    setReport(data.report);
-  }, [reportId]);
+    setError('')
+    const data = await reportsApi.get(reportId)
+    setReport(data.report)
+  }, [reportId])
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    let cancelled = false
+    ;(async () => {
       try {
-        await load();
+        await load()
       } catch (err) {
         if (!cancelled) {
-          setError(err.message);
+          setError(err.message)
         }
       } finally {
         if (!cancelled) {
-          setLoading(false);
+          setLoading(false)
         }
       }
-    })();
+    })()
     return () => {
-      cancelled = true;
-    };
-  }, [load]);
+      cancelled = true
+    }
+  }, [load])
 
   async function runAction(action) {
-    setBusy(true);
-    setError('');
-    setMessage('');
+    setBusy(true)
+    setError('')
+    setMessage('')
     try {
-      await action();
-      await load();
+      await action()
+      await load()
     } catch (err) {
-      setError(err.message);
+      setError(err.message)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
   }
 
   function startEdit(expense) {
-    setEditingId(expense.id);
+    setEditingId(expense.id)
     setForm({
       description: expense.description,
       amount: String(expense.amount),
       currency: expense.currency,
       expenseDate: expense.expenseDate,
       receipt: null,
-    });
+    })
   }
 
   function cancelEdit() {
-    setEditingId(null);
-    setForm(emptyExpenseForm);
+    setEditingId(null)
+    setForm(emptyExpenseForm)
   }
 
   function buildFormData() {
-    const formData = new FormData();
-    formData.append('description', form.description);
-    formData.append('amount', form.amount);
-    formData.append('currency', form.currency);
-    formData.append('expenseDate', form.expenseDate);
+    const formData = new FormData()
+    formData.append('description', form.description)
+    formData.append('amount', form.amount)
+    formData.append('currency', form.currency)
+    formData.append('expenseDate', form.expenseDate)
     if (form.receipt) {
-      formData.append('receipt', form.receipt);
+      formData.append('receipt', form.receipt)
     }
-    return formData;
+    return formData
   }
 
   async function onSubmitExpense(event) {
-    event.preventDefault();
-    const formData = buildFormData();
+    event.preventDefault()
+    const formData = buildFormData()
     await runAction(async () => {
       if (editingId) {
-        await reportsApi.updateExpense(reportId, editingId, formData);
-        setMessage('Расход обновлён');
+        await reportsApi.updateExpense(reportId, editingId, formData)
+        setMessage('Расход обновлён')
       } else {
-        await reportsApi.addExpense(reportId, formData);
-        setMessage('Расход добавлен');
+        await reportsApi.addExpense(reportId, formData)
+        setMessage('Расход добавлен')
       }
-      cancelEdit();
-    });
+      cancelEdit()
+    })
   }
 
   if (loading) {
-    return <p className="text-slate-600">Загрузка…</p>;
+    return <p className="text-slate-600">Загрузка…</p>
   }
 
   if (!report) {
@@ -140,30 +137,30 @@ export default function ReportPage() {
           На главную
         </Link>
       </div>
-    );
+    )
   }
 
-  const isEmployee = user.role === ROLES.EMPLOYEE;
-  const isAccountant = user.role === ROLES.ACCOUNTANT;
-  const canEditExpenses = isEmployee && EDITABLE.has(report.status);
-  const canSubmit = canEditExpenses;
-  const canDeleteReport = isEmployee && report.status === REPORT_STATUSES.DRAFT;
-  const canReview = isAccountant && report.status === REPORT_STATUSES.SUBMITTED;
-  const backTo = isAccountant ? '/inbox' : '/trips';
+  const isEmployee = user.role === ROLES.EMPLOYEE
+  const isAccountant = user.role === ROLES.ACCOUNTANT
+  const canEditExpenses = isEmployee && EDITABLE.has(report.status)
+  const canSubmit = canEditExpenses
+  const canDeleteReport = isEmployee && report.status === REPORT_STATUSES.DRAFT
+  const canReview = isAccountant && report.status === REPORT_STATUSES.SUBMITTED
+  const backTo = isAccountant ? '/inbox' : '/trips'
 
   async function onDeleteReport() {
     if (!window.confirm('Удалить черновик отчёта? Это действие нельзя отменить.')) {
-      return;
+      return
     }
-    setBusy(true);
-    setError('');
-    setMessage('');
+    setBusy(true)
+    setError('')
+    setMessage('')
     try {
-      await reportsApi.remove(reportId);
-      navigate('/trips');
+      await reportsApi.remove(reportId)
+      navigate('/trips')
     } catch (err) {
-      setError(err.message);
-      setBusy(false);
+      setError(err.message)
+      setBusy(false)
     }
   }
 
@@ -258,11 +255,11 @@ export default function ReportPage() {
                             disabled={busy}
                             onClick={() =>
                               runAction(async () => {
-                                await reportsApi.deleteExpense(reportId, expense.id);
+                                await reportsApi.deleteExpense(reportId, expense.id)
                                 if (editingId === expense.id) {
-                                  cancelEdit();
+                                  cancelEdit()
                                 }
-                                setMessage('Расход удалён');
+                                setMessage('Расход удалён')
                               })
                             }
                             className="text-red-700 underline disabled:opacity-60"
@@ -382,8 +379,8 @@ export default function ReportPage() {
           disabled={busy}
           onClick={() =>
             runAction(async () => {
-              await reportsApi.submit(reportId);
-              setMessage('Отчёт отправлен');
+              await reportsApi.submit(reportId)
+              setMessage('Отчёт отправлен')
             })
           }
           className="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-600 disabled:opacity-60"
@@ -401,7 +398,10 @@ export default function ReportPage() {
         ) : (
           <ul className="space-y-3">
             {report.comments.map((comment) => (
-              <li key={comment.id} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+              <li
+                key={comment.id}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-3"
+              >
                 <p className="text-sm text-slate-600">
                   {comment.author.fullName} · {formatDateTime(comment.createdAt)}
                 </p>
@@ -417,12 +417,12 @@ export default function ReportPage() {
           <h3 className="text-lg font-medium">Действия бухгалтера</h3>
           <form
             onSubmit={(event) => {
-              event.preventDefault();
+              event.preventDefault()
               runAction(async () => {
-                await reportsApi.requestClarification(reportId, clarificationBody);
-                setClarificationBody('');
-                setMessage('Запрошено уточнение');
-              });
+                await reportsApi.requestClarification(reportId, clarificationBody)
+                setClarificationBody('')
+                setMessage('Запрошено уточнение')
+              })
             }}
             className="space-y-3"
           >
@@ -449,8 +449,8 @@ export default function ReportPage() {
             disabled={busy}
             onClick={() =>
               runAction(async () => {
-                await reportsApi.approve(reportId);
-                setMessage('Отчёт утверждён');
+                await reportsApi.approve(reportId)
+                setMessage('Отчёт утверждён')
               })
             }
             className="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-600 disabled:opacity-60"
@@ -460,5 +460,5 @@ export default function ReportPage() {
         </section>
       ) : null}
     </div>
-  );
+  )
 }

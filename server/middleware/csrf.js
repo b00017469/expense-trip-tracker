@@ -1,11 +1,11 @@
-import { doubleCsrf } from 'csrf-csrf';
+import { doubleCsrf } from 'csrf-csrf'
 
 function getCsrfSecret() {
-  const secret = process.env.CSRF_SECRET;
+  const secret = process.env.CSRF_SECRET
   if (!secret) {
-    throw new Error('CSRF_SECRET is required');
+    throw new Error('CSRF_SECRET is required')
   }
-  return secret;
+  return secret
 }
 
 export const { generateToken, doubleCsrfProtection, invalidCsrfTokenError } = doubleCsrf({
@@ -19,4 +19,4 @@ export const { generateToken, doubleCsrfProtection, invalidCsrfTokenError } = do
     httpOnly: true,
   },
   getTokenFromRequest: (req) => req.headers['x-csrf-token'],
-});
+})

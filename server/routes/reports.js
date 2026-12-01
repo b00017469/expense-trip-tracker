@@ -1,23 +1,23 @@
-import { unlink } from 'node:fs/promises';
-import { Router } from 'express';
-import Joi from 'joi';
-import { sql } from '../../db/client.js';
-import { REPORT_STATUSES, ROLES } from '../../shared/index.js';
-import { requireAuth } from '../middleware/requireAuth.js';
-import { requireRole } from '../middleware/requireRole.js';
+import { unlink } from 'node:fs/promises'
+import { Router } from 'express'
+import Joi from 'joi'
+import { sql } from '../../db/client.js'
+import { REPORT_STATUSES, ROLES } from '../../shared/index.js'
+import { requireAuth } from '../middleware/requireAuth.js'
+import { requireRole } from '../middleware/requireRole.js'
 
 const clarificationSchema = Joi.object({
   body: Joi.string().trim().min(1).max(2000).required(),
-});
+})
 
 function formatDate(value) {
   if (value == null) {
-    return null;
+    return null
   }
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    return value.toISOString().slice(0, 10)
   }
-  return String(value).slice(0, 10);
+  return String(value).slice(0, 10)
 }
 
 function toPublicComment(row) {
@@ -30,7 +30,7 @@ function toPublicComment(row) {
       fullName: row.author_full_name,
       role: row.author_role,
     },
-  };
+  }
 }
 
 function toPublicExpense(row) {
@@ -46,17 +46,17 @@ function toPublicExpense(row) {
     hasReceipt: Boolean(row.receipt_path),
     receiptMime: row.receipt_mime ?? null,
     createdAt: row.created_at,
-  };
+  }
 }
 
 function buildTotals(expenses) {
-  const byCurrencyMap = new Map();
-  let amountGbp = 0;
+  const byCurrencyMap = new Map()
+  let amountGbp = 0
 
   for (const expense of expenses) {
-    amountGbp += Number(expense.amount_gbp);
-    const current = byCurrencyMap.get(expense.currency) ?? 0;
-    byCurrencyMap.set(expense.currency, current + Number(expense.amount));
+    amountGbp += Number(expense.amount_gbp)
+    const current = byCurrencyMap.get(expense.currency) ?? 0
+    byCurrencyMap.set(expense.currency, current + Number(expense.amount))
   }
 
   return {
@@ -65,7 +65,7 @@ function buildTotals(expenses) {
       currency,
       amount: Math.round(amount * 100) / 100,
     })),
-  };
+  }
 }
 
 async function loadReportAccess(reportId, session) {
@@ -87,19 +87,19 @@ async function loadReportAccess(reportId, session) {
     INNER JOIN trips t ON t.id = r.trip_id
     INNER JOIN users u ON u.id = t.employee_id
     WHERE r.id = ${reportId}
-  `;
+  `
 
   if (!row) {
-    return null;
+    return null
   }
 
-  const isOwner = row.employee_id === session.userId;
-  const isAccountant = session.role === ROLES.ACCOUNTANT;
+  const isOwner = row.employee_id === session.userId
+  const isAccountant = session.role === ROLES.ACCOUNTANT
   if (!isOwner && !isAccountant) {
-    return null;
+    return null
   }
 
-  return row;
+  return row
 }
 
 async function loadComments(reportId) {
@@ -115,12 +115,12 @@ async function loadComments(reportId) {
     INNER JOIN users u ON u.id = c.author_id
     WHERE c.report_id = ${reportId}
     ORDER BY c.created_at ASC
-  `;
+  `
 }
 
-export const reportsRouter = Router();
+export const reportsRouter = Router()
 
-reportsRouter.use(requireAuth);
+reportsRouter.use(requireAuth)
 
 reportsRouter.get('/', async (req, res, next) => {
   try {
@@ -161,7 +161,7 @@ reportsRouter.get('/', async (req, res, next) => {
             INNER JOIN users u ON u.id = t.employee_id
             WHERE t.employee_id = ${req.session.userId}
             ORDER BY r.updated_at DESC
-          `;
+          `
 
     res.json({
       reports: rows.map((row) => ({
@@ -178,33 +178,33 @@ reportsRouter.get('/', async (req, res, next) => {
           fullName: row.employee_full_name,
         },
       })),
-    });
+    })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 reportsRouter.get('/:reportId/comments', async (req, res, next) => {
   try {
-    const report = await loadReportAccess(req.params.reportId, req.session);
+    const report = await loadReportAccess(req.params.reportId, req.session)
     if (!report) {
-      res.status(404).json({ error: 'Отчёт не найден' });
-      return;
+      res.status(404).json({ error: 'Отчёт не найден' })
+      return
     }
 
-    const comments = await loadComments(report.id);
-    res.json({ comments: comments.map(toPublicComment) });
+    const comments = await loadComments(report.id)
+    res.json({ comments: comments.map(toPublicComment) })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 reportsRouter.get('/:reportId', async (req, res, next) => {
   try {
-    const report = await loadReportAccess(req.params.reportId, req.session);
+    const report = await loadReportAccess(req.params.reportId, req.session)
     if (!report) {
-      res.status(404).json({ error: 'Отчёт не найден' });
-      return;
+      res.status(404).json({ error: 'Отчёт не найден' })
+      return
     }
 
     const expenses = await sql`
@@ -212,8 +212,8 @@ reportsRouter.get('/:reportId', async (req, res, next) => {
       FROM expenses
       WHERE report_id = ${report.id}
       ORDER BY expense_date ASC, created_at ASC
-    `;
-    const comments = await loadComments(report.id);
+    `
+    const comments = await loadComments(report.id)
 
     res.json({
       report: {
@@ -237,37 +237,34 @@ reportsRouter.get('/:reportId', async (req, res, next) => {
         comments: comments.map(toPublicComment),
         totals: buildTotals(expenses),
       },
-    });
+    })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 reportsRouter.post('/:reportId/submit', requireRole(ROLES.EMPLOYEE), async (req, res, next) => {
   try {
-    const report = await loadReportAccess(req.params.reportId, req.session);
+    const report = await loadReportAccess(req.params.reportId, req.session)
     if (!report || report.employee_id !== req.session.userId) {
-      res.status(404).json({ error: 'Отчёт не найден' });
-      return;
+      res.status(404).json({ error: 'Отчёт не найден' })
+      return
     }
 
-    const allowed = [
-      REPORT_STATUSES.DRAFT,
-      REPORT_STATUSES.CLARIFICATION_REQUESTED,
-    ];
+    const allowed = [REPORT_STATUSES.DRAFT, REPORT_STATUSES.CLARIFICATION_REQUESTED]
     if (!allowed.includes(report.status)) {
-      res.status(409).json({ error: 'Отчёт нельзя отправить из текущего статуса' });
-      return;
+      res.status(409).json({ error: 'Отчёт нельзя отправить из текущего статуса' })
+      return
     }
 
     const [{ count }] = await sql`
       SELECT count(*)::int AS count
       FROM expenses
       WHERE report_id = ${report.id}
-    `;
+    `
     if (count < 1) {
-      res.status(400).json({ error: 'Добавьте хотя бы один расход перед отправкой' });
-      return;
+      res.status(400).json({ error: 'Добавьте хотя бы один расход перед отправкой' })
+      return
     }
 
     const [updated] = await sql`
@@ -278,25 +275,25 @@ reportsRouter.post('/:reportId/submit', requireRole(ROLES.EMPLOYEE), async (req,
         updated_at = now()
       WHERE id = ${report.id}
       RETURNING id, status, submitted_at, updated_at
-    `;
+    `
 
-    res.json({ report: updated });
+    res.json({ report: updated })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 reportsRouter.delete('/:reportId', requireRole(ROLES.EMPLOYEE), async (req, res, next) => {
   try {
-    const report = await loadReportAccess(req.params.reportId, req.session);
+    const report = await loadReportAccess(req.params.reportId, req.session)
     if (!report || report.employee_id !== req.session.userId) {
-      res.status(404).json({ error: 'Отчёт не найден' });
-      return;
+      res.status(404).json({ error: 'Отчёт не найден' })
+      return
     }
 
     if (report.status !== REPORT_STATUSES.DRAFT) {
-      res.status(409).json({ error: 'Удалить можно только черновик' });
-      return;
+      res.status(409).json({ error: 'Удалить можно только черновик' })
+      return
     }
 
     const receipts = await sql`
@@ -304,49 +301,49 @@ reportsRouter.delete('/:reportId', requireRole(ROLES.EMPLOYEE), async (req, res,
       FROM expenses
       WHERE report_id = ${report.id}
         AND receipt_path IS NOT NULL
-    `;
+    `
 
     await sql`
       DELETE FROM trips
       WHERE id = ${report.trip_id}
-    `;
+    `
 
     for (const row of receipts) {
       try {
-        await unlink(row.receipt_path);
+        await unlink(row.receipt_path)
       } catch {
         // ignore missing file
       }
     }
 
-    res.json({ ok: true });
+    res.json({ ok: true })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
 
 reportsRouter.post(
   '/:reportId/request-clarification',
   requireRole(ROLES.ACCOUNTANT),
   async (req, res, next) => {
     try {
-      const { error, value } = clarificationSchema.validate(req.body, { abortEarly: false });
+      const { error, value } = clarificationSchema.validate(req.body, { abortEarly: false })
       if (error) {
-        res.status(400).json({ error: 'Некорректный текст замечания' });
-        return;
+        res.status(400).json({ error: 'Некорректный текст замечания' })
+        return
       }
 
-      const report = await loadReportAccess(req.params.reportId, req.session);
+      const report = await loadReportAccess(req.params.reportId, req.session)
       if (!report) {
-        res.status(404).json({ error: 'Отчёт не найден' });
-        return;
+        res.status(404).json({ error: 'Отчёт не найден' })
+        return
       }
 
       if (report.status !== REPORT_STATUSES.SUBMITTED) {
         res.status(409).json({
           error: 'Уточнение можно запросить только для отчёта на проверке',
-        });
-        return;
+        })
+        return
       }
 
       const result = await sql.begin(async (tx) => {
@@ -354,7 +351,7 @@ reportsRouter.post(
           INSERT INTO report_comments (report_id, author_id, body)
           VALUES (${report.id}, ${req.session.userId}, ${value.body})
           RETURNING id, body, created_at, author_id
-        `;
+        `
 
         const [updated] = await tx`
           UPDATE expense_reports
@@ -363,14 +360,14 @@ reportsRouter.post(
             updated_at = now()
           WHERE id = ${report.id}
           RETURNING id, status, submitted_at, updated_at
-        `;
+        `
 
-        return { comment, updated };
-      });
+        return { comment, updated }
+      })
 
       const [author] = await sql`
         SELECT full_name, role FROM users WHERE id = ${req.session.userId}
-      `;
+      `
 
       res.json({
         report: result.updated,
@@ -379,24 +376,24 @@ reportsRouter.post(
           author_full_name: author.full_name,
           author_role: author.role,
         }),
-      });
+      })
     } catch (err) {
-      next(err);
+      next(err)
     }
   },
-);
+)
 
 reportsRouter.post('/:reportId/approve', requireRole(ROLES.ACCOUNTANT), async (req, res, next) => {
   try {
-    const report = await loadReportAccess(req.params.reportId, req.session);
+    const report = await loadReportAccess(req.params.reportId, req.session)
     if (!report) {
-      res.status(404).json({ error: 'Отчёт не найден' });
-      return;
+      res.status(404).json({ error: 'Отчёт не найден' })
+      return
     }
 
     if (report.status !== REPORT_STATUSES.SUBMITTED) {
-      res.status(409).json({ error: 'Утвердить можно только отчёт на проверке' });
-      return;
+      res.status(409).json({ error: 'Утвердить можно только отчёт на проверке' })
+      return
     }
 
     const [updated] = await sql`
@@ -406,10 +403,10 @@ reportsRouter.post('/:reportId/approve', requireRole(ROLES.ACCOUNTANT), async (r
         updated_at = now()
       WHERE id = ${report.id}
       RETURNING id, status, submitted_at, updated_at
-    `;
+    `
 
-    res.json({ report: updated });
+    res.json({ report: updated })
   } catch (err) {
-    next(err);
+    next(err)
   }
-});
+})
