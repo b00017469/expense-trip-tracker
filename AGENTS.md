@@ -18,8 +18,8 @@
 ```text
 /
   AGENTS.md
+  AGENT_SUMMARY.md        # сводка передачи, не ранбук
   README.md
-  plan.md                 # временный план разработки
   package.json
   docker-compose.yml
   Dockerfile
@@ -61,7 +61,9 @@
 - Не добавлять зависимости без явной необходимости.
 - Регистрация не нужна: только login / logout / me + CSRF; rate-limit на login.
 - v1 без OCR, email, 2FA и публичного деплоя.
-- Пользовательские тексты UI и сообщения ошибок API — на русском.
+- Пользовательские тексты UI и сообщения ошибок API — на русском. Исключение: `POST`/`PATCH /api/trips` отдают первую ошибку Joi (английский текст для длины и формата даты).
+- Vitest использует рабочую `DATABASE_URL` и оставляет созданные строки. Не заводить вторую схему и не чистить чужие trip в тесте, если задача этого не требует.
+- Файла `plan.md` в репозитории нет. Не восстанавливать его как источник поведения.
 
 ## Команды
 
@@ -82,8 +84,10 @@ docker compose exec app npm run lint
 
 - Роли: `employee`, `accountant`.
 - Статусы отчёта: `draft` → `submitted` → `approved` | `clarification_requested` → снова `submitted` → `approved`.
-- Employee: командировки; расходы (create / patch / delete + чек); submit / resubmit; удаление только `draft`-отчёта.
-- Accountant: inbox (`submitted` / `clarification_requested` / `approved`); просмотр чеков; request-clarification → `report_comments` (история); approve; CRUD курсов (`/api/rates`, UI `/rates`) для USD/EUR/BYN — **GBP в rates API/UI не создаётся** (в FX GBP = 1).
-- Валюты позиций: GBP, USD, EUR, BYN; курс — последний `effective_date` ≤ даты расхода; в позиции — snapshot `exchange_rate` и `amount_gbp`.
-- Чеки: JPEG/PNG/PDF до ~5 MB.
-- Seed: `employee@example.com`, `accountant@example.com`, пароль = `SEED_PASSWORD`.
+- Правка trip и расходов — только `draft` и `clarification_requested` (`409` иначе). Удаление отчёта — только `draft`, вместе с trip.
+- `submit` / resubmit — те же два статуса и минимум один расход. Resubmit перезаписывает `submitted_at`.
+- `approve` и `request-clarification` — только из `submitted`. Inbox показывает ещё `clarification_requested` и `approved`, но действий на них нет, пока сотрудник не отправит отчёт снова. Текст замечания: 1–2000 символов.
+- Курсы: `POST /api/rates` — upsert по `(currency, effective_date)` для USD/EUR/BYN, ответ `201`. GBP через rates API не создаётся. В FX GBP всегда `1`, строка в таблице игнорируется. Snapshot `exchange_rate` и `amount_gbp` не пересчитывается, пока расход не сохранят снова.
+- Чек необязателен. Поле `receipt`, multipart, MIME JPEG/PNG/PDF, лимит `5 * 1024 * 1024` байт.
+- Дата расхода не проверяется на попадание в даты командировки.
+- Seed: `employee@example.com`, `accountant@example.com`, пароль = `SEED_PASSWORD`. Демо-отчёт «London client meetings» остаётся `submitted`, даже если у него уже есть комментарий. Повторный seed удаляет только этот title.
